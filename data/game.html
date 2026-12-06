@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
+  <script>
+    eruda.init();
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <a style="position: absolute; color: white; scale: 0.8; opacity: 0.8; left: 5px; top: 790px; z-index: 10;" id="game version">v0.0.0</a>
+
+  <div id="default-gui" style="position: absolute; scale: 0.8; opacity: 0.7; left: -10px; top: 0px; z-index: 10;">
+    <!-- context menu -->
+    <img src="main/images/B-home.png" onclick="window.location = 'menu.html'" style="position: absolute; left: -210px; top: -225px; scale: 0.08;" alt="" />
+    <img src="main/images/B-offCam.png" onclick="camChange()" style="position: absolute; left: -160px; top: -225px; scale: 0.08;" alt="" />
+    <img src="main/images/B-Maps.png" onclick="" style="position: absolute; left: -112px; top: -225px; scale: 0.08;" alt="" />
+  </div>
+  
+  
+  <div id="loaf" style="position: absolute; z-index: 10; left: 0px; top: 0px; border-radius: 20px ; opacity: 1; width: 1500px; height: 1000px; background-color: black; padding:5px;">
+    <i>loading please wait...</i>
+  </div>
+  
+  <div id="gui-button" style="position: absolute; top: 0px; left: -15px; z-index: 6; scale: 0;">
+    <!-- manipulator -->
+    <a style="position: absolute; background-color: #0000005e; padding: 5px; border-radius: 10px; width: 30px; z-index: 6; scale: 1.4; top: 750px; text-align: center; left: 1045px;" id="speedType">0</a>
+  
+    <button id="manipulator-button-up" style="border: 3px solid white; border-radius: 3px; position: absolute; left: 1120px; top: 731px; scale: 1.6; z-index: 6;" onclick="traction.up();">Λ</button>
+    
+    <button id="manipulator-button-down" style="border: 3px solid white; border-radius: 3px; solid white;position: absolute; left: 1120px; top: 775px; scale: 1.6; z-index: 6;" onclick="traction.down();">V</button>
+    
+    <!-- text gui -->
+    <a id="timerDel" style="color: yellow; width: 200px; position: absolute; z-index: 6; scale: 0; top: -4px;  left: 1240px; text-align: center; font-family: vcr; border-radius: 0px 0px 10px 10px; border: 2px solid grey; background-color: #14131a; padding: 10px;">delay : 00:00</a>
+
+    <a style="color: yellow; width: 130px; position: absolute; z-index: 6; scale: 0.8; top: 720px;  left: 840px; text-align: center; font-family: vcr;" id="NewStation">new is: test</a>
+    
+    <a style="color: yellow; width: 140px; position: absolute; z-index: 6; scale: 0.8; top: 720px;  left: 835px; text-align: center; font-size: 14px; visibility: hidden; font-family: vcr;" id="NewStation2"></a>
+      
+    <a style="position: absolute; z-index: 6; scale: 2; text-align: center; top: 700px; left: 1305px;" id="speedAff">80<br>Km/h</a>
+    
+    <a style="position: absolute; z-index: 6; scale: 2.2; top: 745px; text-align: center; left: 720px;" id="speedCount">0</a>
+  </div>
+  
+  <div id="gui" style="position: absolute; top: 0px; left: 0px; z-index: 5; scale: 0;">
+    <!-- elements -->
+    <div id="gui-main2" style="position: absolute; z-index: 4; left: 270px; top: 710px; border-radius:20px; width: 900px; height: 120px; background-color: #4FACF4; padding:5px;"></div>
+    
+    <div id="gui-main" style="position: absolute; z-index: 4; left: 610px; top: 650px; border-radius: 10px; border-radius: 100px; width: 200px; height: 200px; background-color: #408ec9; padding:5px;"></div>
+    
+
+    <div style="position: absolute; z-index: 4; left: 270px; top: 680px; border-radius:10px; width: 100px; height: 25px; background-color: black; opacity: 0; padding: 5px;"></div>
+    
+    <!-- speed manipul -->
+    <div style="position: absolute; z-index: 4; left: 1025px; top: 710px; border-radius:10px; width: 40px; height: 120px; opacity: 0.5; background-color: black; padding: 5px;"></div>
+    
+    <div style="position: absolute; z-index: 4; left: 285px; top: 715px; border-radius:5px; width: 180px; height: 78px; background-color: black; border: 2px solid grey; padding:5px;"></div>
+  
+  
+    <div style="position: absolute; z-index: 4; left: 1255px; top: 645px; border-radius:5px; width: 90px; height: 124px; background-color: black; border: 2px solid grey; padding:5px;"></div>
+  
+    <div style="position: absolute; z-index: 4; left: 495px; top: 715px; border-radius:5px; width: 90px; height: 78px; background-color: black; border: 2px solid grey; padding:5px;"></div>
+  
+    <div style="position: absolute; z-index: 4; left: 830px; top: 715px; border-radius:5px; width: 110px; height: 78px; border: 2px solid grey; background-color: black; padding:5px;"></div>
+  </div>
+
+  <!--file-->
+  <div id="BG2" style="position: absolute; z-index: 4;">
+  </div>
+  
+  <div id="BG" style="position: absolute;">
+  </div>
+  
+  <style type="text/css" media="all">
+    body {
+      font-size: 12pt;
+      background-color: black;
+      color: white;
+      font-family: vcr2;
+      text-shadow: 1px 1px 1.5px black;
+    }
+
+    @font-face {
+      font-family: vcr; src: url('main/fonts/vcr.ttf'); 
+      font-family: vcr2; src: url('main/fonts/22 September.otf'); 
+    }
+  </style>
+
+  <script src="main/library/spritesSheeptMaker/main.js"></script>
+  <script src="main/scripts/globalMovement.js"></script>
+  <script src="main/scripts/train/sprites.js"></script>
+  <script src="main/scripts/train/sounds.js"></script>
+  <script src="main/scripts/timerMode.js"></script>
+  <script src="main/scripts/gui.js"></script>
+  <script src="main/scripts/stationInfo.js"></script>
+  <script src="main/scripts/main.js"></script>
+
+  <script src="main/scripts/gameKey.js"></script>
+
+  <script src="main/scripts/aws.js"></script>
+  <script src="main/scripts/signalisation.js"></script>
+
+  </script>
+</body>
+</html>

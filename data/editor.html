@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>H-TS2 | Line Editor</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      overflow: hidden;
+      font: 14px Arial, sans-serif;
+      background: #666;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    button {
+      padding: 5px 8px;
+      border: 1px solid #555;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    #topbar {
+      position: fixed;
+      z-index: 20;
+      inset: 0 0 auto;
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding: 7px;
+      background: linear-gradient(90deg, #888, #444);
+      border-bottom: 2px solid #111;
+    }
+
+    #topbar input[type="number"] { width: 65px; }
+    #topbar input[type="text"] { width: 100px; }
+    #topbar input[type="file"] { max-width: 190px; }
+
+    #workspace {
+      position: absolute;
+      inset: 58px 310px 0 0;
+    }
+
+    #canvas {
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      border: 5px solid #111;
+      background: #777;
+    }
+
+    #canvas-body {
+      position: relative;
+      height: 1000px;
+      min-width: 1000px;
+      transform-origin: top left;
+    }
+
+    .layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    #bgFar { z-index: 0; }
+    #bgNear { z-index: 1; }
+    #belowTrain { z-index: 2; }
+    #track { z-index: 3; }
+    #aboveTrain { z-index: 4; }
+    #entryControls { z-index: 5; }
+
+    .preview-image,
+    .track-tile,
+    .object-group {
+      position: absolute;
+      transform-origin: top left;
+    }
+
+    .track-tile {
+      width: 768px;
+      height: 768px;
+      background-repeat: no-repeat;
+      background-size: 768px 768px;
+      scale: 0.7;
+    }
+
+    .preview-image {
+      max-width: none;
+      pointer-events: none;
+    }
+
+    .event-marker {
+      position: absolute;
+      min-width: 34px;
+      min-height: 30px;
+      padding: 4px;
+      border: 2px solid #fff;
+      border-radius: 5px;
+      background: #1676c5;
+      color: #fff;
+      font-size: 11px;
+      text-align: center;
+      cursor: grab;
+      pointer-events: auto;
+      user-select: none;
+      touch-action: none;
+      white-space: nowrap;
+    }
+
+    .event-marker.image { background: #248b56; }
+    .event-marker.object { background: #aa7620; }
+    .event-marker.speed { background: #a83232; }
+    .event-marker.selected { outline: 3px solid #53b5ff; }
+
+    #sidebar {
+      position: fixed;
+      z-index: 10;
+      top: 58px;
+      right: 0;
+      bottom: 0;
+      width: 310px;
+      overflow: auto;
+      padding: 9px;
+      background: #555;
+      border-left: 2px solid #111;
+    }
+
+    .panel {
+      margin-bottom: 9px;
+      padding: 9px;
+      border: 1px solid #777;
+      border-radius: 6px;
+      background: #eee;
+    }
+
+    .panel h3 {
+      margin: 0 0 8px;
+      padding: 4px;
+      border-radius: 4px;
+      background: #aaa;
+      font-size: 15px;
+    }
+
+    .field {
+      display: grid;
+      grid-template-columns: 95px 1fr;
+      align-items: center;
+      gap: 5px;
+      margin: 5px 0;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      min-width: 0;
+    }
+
+    #entry-list {
+      max-height: 160px;
+      overflow: auto;
+    }
+
+    .list-entry {
+      margin: 3px 0;
+      padding: 5px;
+      border: 1px solid #aaa;
+      border-radius: 4px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .list-entry.selected {
+      border-color: #267ac2;
+      background: #cce4ff;
+    }
+
+    #json-preview {
+      width: 100%;
+      height: 130px;
+      font: 11px monospace;
+    }
+
+    .danger { color: #900; }
+
+    @media (max-width: 700px) {
+      #workspace { right: 260px; }
+      #sidebar { width: 260px; }
+    }
+  </style>
+</head>
+
+<body>
+  <header id="topbar">
+    <button type="button" onclick="location.href='menu.html'">Exit</button>
+    <button type="button" onclick="newLine()">New line</button>
+    <button type="button" onclick="downloadJSON()">Export JSON</button>
+
+    <label>
+      Map folder:
+      <input id="mapAssets" type="file" webkitdirectory directory multiple>
+    </label>
+
+    <label>
+      Line JSON:
+      <input id="lineFile" type="file" accept=".json">
+    </label>
+    <button type="button" onclick="loadLineFile()">Load line</button>
+
+    <label>
+      Zoom:
+      <input id="zoom" type="number" min="25" max="200" value="100">%
+    </label>
+  </header>
+
+  <main id="workspace">
+    <div id="canvas">
+      <div id="canvas-body">
+        <div id="bgFar" class="layer"></div>
+        <div id="bgNear" class="layer"></div>
+        <div id="belowTrain" class="layer"></div>
+        <div id="track" class="layer"></div>
+        <div id="aboveTrain" class="layer"></div>
+        <div id="entryControls" class="layer"></div>
+      </div>
+    </div>
+  </main>
+
+  <aside id="sidebar">
+    <section class="panel">
+      <h3>Line metadata</h3>
+      <div class="field"><label for="lineTitle">Name</label><input id="lineTitle" value="New Route"></div>
+      <div class="field"><label for="lineAuthor">Author</label><input id="lineAuthor" value="hansy"></div>
+      <div class="field"><label for="lineDescription">Description</label><input id="lineDescription"></div>
+      <div class="field"><label for="destination">Destination</label><input id="destination" value="test"></div>
+      <div class="field"><label for="lineLength">Line length</label><input id="lineLength" type="number" min="0" step="0.1" value="6"></div>
+      <div class="field"><label for="lineBGLength">BG length</label><input id="lineBGLength" type="number" min="1" value="130"></div>
+      <div class="field"><label for="lineDelay">Line delay</label><input id="lineDelay" type="number" step="0.1" value="0"></div>
+      <div class="field"><label for="grilleBG">BG pattern</label><input id="grilleBG" value="0,1,0,1,1,0,0,1"></div>
+    </section>
+
+    <section class="panel">
+      <h3>Add event</h3>
+      <div class="field">
+        <label for="entryType">Type</label>
+        <select id="entryType">
+          <option value="station">Station</option>
+          <option value="#image">Image</option>
+          <option value="#object">Object</option>
+          <option value="#speed">Speed event</option>
+          <option value="custom">Custom type</option>
+        </select>
+      </div>
+      <div class="field" id="customTypeField" hidden>
+        <label for="customType">Custom type</label>
+        <input id="customType" placeholder="#event">
+      </div>
+      <div class="field" id="entryLabelField">
+        <label for="entryLabel">Station label</label>
+        <input id="entryLabel" value="Station">
+      </div>
+      <div class="field">
+        <label for="entryName">Name / file</label>
+        <input id="entryName" value="station.png">
+      </div>
+      <div class="field">
+        <label for="entryMeter">Meter</label>
+        <input id="entryMeter" type="number" step="0.1" value="1">
+      </div>
+      <div class="field" id="entryXField">
+        <label for="entryX">X offset</label>
+        <input id="entryX" type="number" value="0">
+      </div>
+      <div class="field" id="entryYField">
+        <label for="entryY">Y offset</label>
+        <input id="entryY" type="number" value="0">
+      </div>
+      <button type="button" onclick="addEntry()">Add event</button>
+    </section>
+
+    <section class="panel">
+      <h3>Selected element</h3>
+      <div class="field"><label for="selectedName">Name</label><input id="selectedName" readonly></div>
+      <div class="field"><label for="selectedType">Type</label><input id="selectedType" readonly></div>
+      <div class="field"><label for="selectedMeter">Meter</label><input id="selectedMeter" type="number" step="0.1"></div>
+      <div class="field"><label for="selectedDelay">Delay</label><input id="selectedDelay" type="number" step="0.1"></div>
+      <div class="field"><label for="selectedScale">Scale</label><input id="selectedScale" type="number" step="0.1"></div>
+      <div class="field"><label for="selectedZ">Z-index</label><input id="selectedZ" type="number"></div>
+      <div class="field"><label for="selectedX">X offset</label><input id="selectedX" type="number"></div>
+      <div class="field"><label for="selectedY">Y offset</label><input id="selectedY" type="number"></div>
+      <div class="field">
+        <label for="selectedTopTrain">Above train</label>
+        <select id="selectedTopTrain">
+          <option value="false">No</option>
+          <option value="true">Yes</option>
+        </select>
+      </div>
+      <button type="button" onclick="applySelection()">Update</button>
+      <button type="button" class="danger" onclick="deleteSelected()">Delete</button>
+    </section>
+
+    <section class="panel">
+      <h3>Events</h3>
+      <div id="entry-list"></div>
+    </section>
+
+    <section class="panel">
+      <h3>JSON preview</h3>
+      <textarea id="json-preview" readonly></textarea>
+    </section>
+
+    <small style="color:white">Choose the map folder, then load a line JSON.</small>
+  </aside>
+
+  <script>
+    "use strict";
+
+    const SEGMENT_WIDTH = 768 * 0.7;
+    const PIXELS_PER_METER = SEGMENT_WIDTH * 10;
+    const $ = id => document.getElementById(id);
+
+    const canvas = $("canvas");
+    const canvasBody = $("canvas-body");
+const PREVIEW_SCALE = 0.7;
+    let entries = [];
+    let selectedIndex = -1;
+    let drag = null;
+    let currentZoom = 1;
+    let previewMap = null;
+    let mapFiles = new Map();
+    let mapRoot = "";
+    let objectUrlCache = new Map();
+
+function gameMeter(value) {
+  // Match the game's 0.1-meter segment grid; don't export a value
+  // that makes the game wait for the following segment.
+  return Math.floor((Number(value) + 1e-9) * 10) / 10;
+}
+
+    function normalizedPath(path) {
+      return String(path || "")
+        .replaceAll("\\", "/")
+        .toLowerCase();
+    }
+
+    function indexMapFiles(files) {
+      mapFiles.clear();
+
+      for (const file of files) {
+        const relative = normalizedPath(file.webkitRelativePath);
+        const name = normalizedPath(file.name);
+
+        if (relative) mapFiles.set(relative, file);
+        if (!mapFiles.has(name)) mapFiles.set(name, file);
+      }
+    }
+
+    function findMapFile(path) {
+      const wanted = normalizedPath(path).replace(/^\/+/, "");
+
+      if (mapFiles.has(wanted)) return mapFiles.get(wanted);
+
+      for (const [key, file] of mapFiles) {
+        if (key.includes("/") && wanted.endsWith(key)) return file;
+      }
+
+      const basename = wanted.split("/").pop();
+      return mapFiles.get(basename) || null;
+    }
+
+    function resolveAsset(path) {
+      const file = findMapFile(path);
+      if (!file) return path;
+
+      if (!objectUrlCache.has(file)) {
+        objectUrlCache.set(file, URL.createObjectURL(file));
+      }
+
+      return objectUrlCache.get(file);
+    }
+
+    function readFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error || new Error("File read failed"));
+        reader.readAsText(file);
+      });
+    }
+
+    $("mapAssets").addEventListener("change", async event => {
+      const files = event.target.files;
+      if (!files || files.length === 0) return;
+
+      indexMapFiles(files);
+
+      const mainFile = [...files].find(file =>
+        normalizedPath(file.webkitRelativePath || file.name).endsWith("/main.json")
+        || file.name.toLowerCase() === "main.json"
+      );
+
+      if (!mainFile) {
+        alert("The selected folder does not contain main.json.");
+        return;
+      }
+
+      try {
+        previewMap = JSON.parse(await readFile(mainFile));
+
+        const pathParts = (mainFile.webkitRelativePath || mainFile.name)
+          .replaceAll("\\", "/")
+          .split("/");
+        mapRoot = pathParts.length > 1
+          ? pathParts.slice(0, -1).join("/") + "/"
+          : "";
+
+        renderPreview();
+      } catch (error) {
+        alert("Could not read map main.json: " + error.message);
+      }
+    });
+
+    $("lineFile").addEventListener("change", loadLineFile);
+
+    function getLineData() {
+      const patternText = $("grilleBG").value.trim();
+      const pattern = patternText
+        ? patternText.split(",").map(value => Number(value.trim())).filter(Number.isFinite)
+        : [];
+
+      return {
+        name: $("lineTitle").value,
+        author: $("lineAuthor").value,
+        description: $("lineDescription").value,
+        destination: $("destination").value,
+        "line length": Number($("lineLength").value) || 0,
+        "line-BG length": Number($("lineBGLength").value) || 1,
+        GrilleBG: pattern,
+        station: [...entries]
+          .sort((a, b) => Number(a.meter) - Number(b.meter))
+          .map(entry => {
+            const type = getEntryType(entry);
+
+            if (type === "#image" || type === "#object") {
+              return [
+                type,
+                entry.name,
+                {
+                  position: [entry.x, entry.y],
+                  z: String(entry.z),
+                  scale: entry.scale,
+                  meter: gameMeter(entry.meter),
+                  topTrain: entry.topTrain
+                }
+              ];
+            }
+
+            if (type === "station") {
+              return [
+                entry.name,
+                entry.label,
+                {
+                  y: entry.y,
+                  delay: entry.delay,
+                  meter: gameMeter(entry.meter),
+                  topTrain: entry.topTrain
+                }
+              ];
+            }
+
+            return [type, entry.name, { meter: gameMeter(entry.meter)}];
+          }),
+        "line delay": Number($("lineDelay").value) || 0
+      };
+    }
+
+    function getEntryType(entry) {
+      if (entry.type === "custom") {
+        const custom = String(entry.customType || "").trim();
+        return custom.startsWith("#") ? custom : "#" + custom;
+      }
+      return entry.type;
+    }
+
+    function loadLineFile() {
+      const file = $("lineFile").files && $("lineFile").files[0];
+      if (!file) {
+        alert("Choose a line JSON file first.");
+        return;
+      }
+
+      readFile(file).then(text => {
+        const data = JSON.parse(text);
+
+        $("lineTitle").value = data.name || "Imported Route";
+        $("lineAuthor").value = data.author || "";
+        $("lineDescription").value = data.description || "";
+        $("destination").value = data.destination || "";
+        $("lineLength").value = data["line length"] ?? 0;
+        $("lineBGLength").value = data["line-BG length"] ?? 1;
+        $("lineDelay").value = data["line delay"] ?? 0;
+        $("grilleBG").value = Array.isArray(data.GrilleBG)
+          ? data.GrilleBG.join(",")
+          : "";
+
+        entries = (Array.isArray(data.station) ? data.station : [])
+          .filter(item => Array.isArray(item) && item.length >= 2)
+          .map(item => {
+            const type = String(item[0] ?? "");
+            const name = String(item[1] ?? "");
+            const info = item[2] || {};
+
+            if (type === "#image" || type === "#object") {
+              return {
+                type,
+                customType: "",
+                name,
+                label: name,
+                meter: Number(info.meter) || 0,
+                x: Number(info.position?.[0]) || 0,
+                y: Number(info.position?.[1]) || 0,
+                delay: Number(info.delay) || 0,
+                z: Number(info.z) || 1,
+                scale: Number(info.scale) || 1,
+                topTrain: Boolean(info.topTrain)
+              };
+            }
+
+            if (type.startsWith("#")) {
+              return {
+                type: type === "#speed" ? "#speed" : "custom",
+                customType: type,
+                name,
+                label: name,
+                meter: Number(info.meter) || 0,
+                x: 0,
+                y: 0,
+                delay: Number(info.delay) || 0,
+                z: 1,
+                scale: 1,
+                topTrain: false
+              };
+            }
+
+            return {
+              type: "station",
+              customType: "",
+              name: type,
+              label: name,
+              meter: Number(info.meter) || 0,
+              x: 0,
+              y: Number(info.y) || 0,
+              delay: Number(info.delay) || 0,
+              z: 1,
+              scale: 1,
+              topTrain: Boolean(info.topTrain)
+            };
+          });
+
+        selectedIndex = -1;
+        render();
+      }).catch(error => {
+        alert("Could not load line JSON: " + error.message);
+      });
+    }
+
+    function clearLayer(id) {
+      $(id).replaceChildren();
+    }
+
+    function addTrackTile(x, assetBase) {
+      const tile = document.createElement("div");
+      tile.className = "track-tile";
+      tile.style.left = x + "px";
+      tile.style.top = "80px";
+      tile.style.backgroundImage =
+        `url("${resolveAsset(assetBase + "Track.png")}")`;
+      $("track").appendChild(tile);
+    }
+
+function eventSegmentIndex(meter) {
+  // Game condition: i >= meter * 10
+  // The first matching segment is therefore ceil(meter * 10).
+  return Math.max(0, Math.ceil(Number(meter || 0) * 10));
+}
+
+function eventWorldX(meter) {
+  const segment = eventSegmentIndex(meter);
+
+  // Game makeBG(): x starts at -768, then adds 537.6 each segment.
+  return -768 + (segment + 1) * SEGMENT_WIDTH;
+}
+
+function addEventMarker(entry, index, x, kind, y = 210) {
+  const marker = document.createElement("button");
+
+  marker.type = "button";
+  marker.className =
+    `event-marker ${kind}` +
+    (index === selectedIndex ? " selected" : "");
+
+  marker.textContent =
+    entry.label || entry.name || kind;
+
+  marker.title =
+    `${getEntryType(entry)} at ${Number(entry.meter).toFixed(1)} m`;
+
+  marker.style.left = `${x}px`;
+  marker.style.top = `${Math.max(5, y - 36)}px`;
+  marker.dataset.index = index;
+
+  marker.addEventListener("pointerdown", startDrag);
+  marker.addEventListener("click", event => {
+    event.stopPropagation();
+    selectedIndex = index;
+    render();
+  });
+
+  $("entryControls").appendChild(marker);
+}
+
+function addImage(layer, path, x, y, scale = 0.7, z = 0) {
+  const image = document.createElement("img");
+  image.className = "preview-image";
+  image.src = resolveAsset(path);
+  image.alt = "";
+  image.style.left = `${x}px`;
+  image.style.top = `${y}px`;
+  image.style.scale = String(scale);
+  image.style.zIndex = String(z);
+
+  image.onerror = () => {
+    console.error("Could not load preview image:", {
+      path,
+      resolvedSource: image.src,
+      selectedFile: findMapFile(path)
+    });
+  };
+
+  layer.appendChild(image);
+  return image;
+}
+
+function renderPreview() {
+  if (!previewMap) return;
+
+  [
+    "bgFar",
+    "bgNear",
+    "belowTrain",
+    "track",
+    "aboveTrain",
+    "entryControls"
+  ].forEach(id => $(id).replaceChildren());
+
+  const data = getLineData();
+  const bgCount = Math.max(0, Number(data["line-BG length"]) || 0);
+  const assetBase = mapRoot || "";
+  const pattern = data.GrilleBG.length ? data.GrilleBG : [0];
+
+  canvasBody.style.width =
+    `${Math.max(1000, bgCount * SEGMENT_WIDTH)}px`;
+
+  document.body.style.backgroundColor =
+    previewMap.backgroundColor || "#777";
+
+  // Draw background scenery and track.
+  let segmentX = -768;
+
+  for (let i = 0; i < bgCount; i++) {
+    segmentX += SEGMENT_WIDTH;
+
+    const bgPair = previewMap.sprites?.BG?.[
+      pattern[i % pattern.length]
+    ];
+
+    addTrackTile(segmentX, assetBase);
+
+    if (bgPair?.[0]) {
+      const near = bgPair[0];
+      addImage(
+        $("bgNear"),
+        assetBase + near[0],
+        segmentX,
+        Number(near[2]?.[0] ?? near[2] ?? 0) * PREVIEW_SCALE,
+        PREVIEW_SCALE,
+        -1
+      );
+    }
+
+    if (bgPair?.[1]) {
+      const far = bgPair[1];
+      addImage(
+        $("bgFar"),
+        assetBase + far[0],
+        segmentX,
+        Number(far[2]?.[0] ?? far[2] ?? 0) * PREVIEW_SCALE,
+        PREVIEW_SCALE,
+        -2
+      );
+    }
+  }
+
+  // Draw events at the segment where the game places them.
+  entries.forEach((entry, index) => {
+    const type = getEntryType(entry);
+    const segment = Math.max(
+      0,
+      Math.ceil(Number(entry.meter || 0) * 10)
+    );
+    const worldX = -768 + (segment + 1) * SEGMENT_WIDTH;
+
+    if (type === "station") {
+      const sprite = previewMap.sprites?.station?.[entry.name];
+
+      if (sprite) {
+        const [filename, offsetX = 0, offsetY = 0, spriteScale = 1] = sprite;
+
+        addImage(
+          entry.topTrain ? $("aboveTrain") : $("belowTrain"),
+          assetBase + filename,
+          worldX + Number(offsetX || 0) * PREVIEW_SCALE,
+          Number(offsetY?.[0] ?? offsetY ?? 0) * PREVIEW_SCALE,
+          PREVIEW_SCALE * Number(spriteScale || 1),
+          1
+        );
+      }
+
+      addEventMarker(entry, index, worldX, "station");
+      return;
+    }
+
+    if (type === "#image") {
+      const imageX =
+        worldX + Number(entry.x || 0) * 10 * PREVIEW_SCALE;
+      const imageY =
+        Number(entry.y || 0) * PREVIEW_SCALE;
+
+      addImage(
+        entry.topTrain ? $("aboveTrain") : $("belowTrain"),
+        assetBase + entry.name,
+        imageX,
+        imageY,
+        PREVIEW_SCALE * Number(entry.scale ?? 1),
+        Number(entry.z ?? 1)
+      );
+
+      addEventMarker(entry, index, imageX, "image", imageY);
+      return;
+    }
+
+    if (type === "#object") {
+      const objectX =
+        worldX + Number(entry.x || 0) * 10 * PREVIEW_SCALE;
+      const objectY =
+        Number(entry.y || 0) * PREVIEW_SCALE;
+
+      addEventMarker(entry, index, objectX, "object", objectY);
+      renderObject(entry, objectX, objectY, assetBase);
+      return;
+    }
+
+    // Keep speed/custom events selectable in the editor.
+    addEventMarker(entry, index, worldX, "speed", 210);
+  });
+
+  updateEditorPanels();
+}
+
+function renderObject(entry, x, y, assetBase) {
+  const objectFile = findMapFile(entry.name);
+
+  if (!objectFile) {
+    console.warn(
+      `Could not find ${entry.name}. Select the map folder containing the .object file.`
+    );
+    return;
+  }
+
+  readFile(objectFile)
+    .then(text => {
+      const objectData = JSON.parse(text);
+      const group = document.createElement("div");
+
+      group.className = "object-group";
+      group.style.left = `${x}px`;
+      group.style.top = `${y}px`;
+      group.style.scale =
+        String(PREVIEW_SCALE * Number(entry.scale ?? 1));
+      group.style.zIndex = String(entry.z ?? 1);
+
+      for (const part of objectData.data || []) {
+        const image = document.createElement("img");
+
+        image.className = "preview-image";
+        image.src = resolveAsset(assetBase + part.src);
+        image.style.left = `${Number(part.position?.[0] || 0)}px`;
+        image.style.top = `${Number(part.position?.[1] || 0)}px`;
+        image.style.zIndex = String(part.position?.[2] ?? 0);
+        image.style.scale = String(part.scale ?? 1);
+
+        image.onerror = () => {
+          console.error("Could not load object image:", part.src, image.src);
+        };
+
+        group.appendChild(image);
+      }
+
+      const layer = entry.topTrain
+        ? $("aboveTrain")
+        : $("belowTrain");
+
+      layer.appendChild(group);
+    })
+    .catch(error => {
+      console.warn(`Could not read object ${entry.name}:`, error);
+    });
+}
+
+    function addEntry() {
+      const selectedType = $("entryType").value;
+      const customType = $("customType").value.trim();
+      const type = selectedType === "custom" ? customType : selectedType;
+      const name = $("entryName").value.trim();
+      const meter = Number($("entryMeter").value);
+
+      if (!name) return alert("Enter an event name or asset filename.");
+      if (!Number.isFinite(meter)) return alert("Enter a valid meter.");
+      if (selectedType === "custom" && !customType) {
+        return alert("Enter a custom event type, for example #event.");
+      }
+
+      const station = type === "station";
+
+      entries.push({
+        type: selectedType === "custom" ? "custom" : type,
+        customType: selectedType === "custom" ? customType : "",
+        name,
+        label: station ? $("entryLabel").value.trim() : name,
+        meter,
+        x: Number($("entryX").value) || 0,
+        y: Number($("entryY").value) || 0,
+        delay: 0,
+        z: 1,
+        scale: 1,
+        topTrain: false
+      });
+
+      selectedIndex = entries.length - 1;
+      render();
+    }
+
+    function updateTypeFields() {
+      const type = $("entryType").value;
+      $("customTypeField").hidden = type !== "custom";
+      $("entryLabelField").hidden = type !== "station";
+      $("entryXField").hidden = type === "station" || type === "#speed";
+      $("entryYField").hidden = type === "#speed" || type === "custom";
+    }
+
+    function renderList() {
+      const list = $("entry-list");
+      list.replaceChildren();
+
+      entries.forEach((entry, index) => {
+        const row = document.createElement("div");
+        row.className =
+          "list-entry" + (index === selectedIndex ? " selected" : "");
+        row.textContent =
+          `${entry.label || entry.name} — ${getEntryType(entry)} — ${entry.meter} m`;
+        row.onclick = () => {
+          selectedIndex = index;
+          render();
+        };
+        list.appendChild(row);
+      });
+    }
+
+    function updateEditorPanels() {
+      renderList();
+
+      const entry = entries[selectedIndex];
+      $("selectedName").value = entry ? (entry.label || entry.name) : "";
+      $("selectedType").value = entry ? getEntryType(entry) : "";
+      $("selectedMeter").value = entry?.meter ?? "";
+      $("selectedDelay").value = entry?.delay ?? "";
+      $("selectedScale").value = entry?.scale ?? "";
+      $("selectedZ").value = entry?.z ?? "";
+      $("selectedX").value = entry?.x ?? "";
+      $("selectedY").value = entry?.y ?? "";
+      $("selectedTopTrain").value = String(entry?.topTrain ?? false);
+      $("json-preview").value = JSON.stringify(getLineData(), null, 2);
+    }
+
+    function render() {
+      renderList();
+      updateEditorPanels();
+
+      if (previewMap) {
+        renderPreview();
+      }
+    }
+
+    function applySelection() {
+      const entry = entries[selectedIndex];
+      if (!entry) return;
+
+      entry.meter = Number($("selectedMeter").value) || 0;
+      entry.delay = Number($("selectedDelay").value) || 0;
+      entry.scale = Number($("selectedScale").value) || 1;
+      entry.z = Number($("selectedZ").value) || 1;
+      entry.x = Number($("selectedX").value) || 0;
+      entry.y = Number($("selectedY").value) || 0;
+      entry.topTrain = $("selectedTopTrain").value === "true";
+
+      render();
+    }
+
+    function deleteSelected() {
+      if (selectedIndex < 0) return;
+      entries.splice(selectedIndex, 1);
+      selectedIndex = -1;
+      render();
+    }
+
+function startDrag(event) {
+  if (event.button !== 0) return;
+
+  event.preventDefault();
+  event.stopPropagation();
+
+  const index = Number(event.currentTarget.dataset.index);
+  const entry = entries[index];
+
+  if (!entry) return;
+
+  selectedIndex = index;
+
+  drag = {
+    index,
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startMeter: Number(entry.meter) || 0
+  };
+
+  event.currentTarget.setPointerCapture(event.pointerId);
+  updateEditorPanels();
+}
+
+document.addEventListener("pointermove", event => {
+  if (!drag || event.pointerId !== drag.pointerId) return;
+
+  const dx = (event.clientX - drag.startX) / currentZoom;
+
+  // Game segments are 0.1 meter apart. Snap dragged events to those
+  // same positions, keeping them aligned with the scenery.
+  const meterTenths =
+    Math.round(drag.startMeter * 10 + dx / SEGMENT_WIDTH);
+
+  const entry = entries[drag.index];
+  if (!entry) return;
+
+  entry.meter = Math.max(0, meterTenths / 10);
+
+  // Rebuild the preview without discarding the drag state.
+  renderPreview();
+});
+
+document.addEventListener("pointerup", event => {
+  if (drag && event.pointerId === drag.pointerId) {
+    drag = null;
+  }
+});
+
+document.addEventListener("pointercancel", () => {
+  drag = null;
+});
+
+    function downloadJSON() {
+      const filename = ($("lineTitle").value.trim() || "route")
+        .replace(/[<>:"/\\|?*\x00-\x1F]/g, "-") + ".json";
+
+      const blob = new Blob(
+        [JSON.stringify(getLineData(), null, 2)],
+        { type: "application/json" }
+      );
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    }
+
+    function newLine() {
+      entries = [];
+      selectedIndex = -1;
+      $("lineTitle").value = "New Route";
+      $("lineAuthor").value = "hansy";
+      $("lineDescription").value = "";
+      $("destination").value = "test";
+      $("lineLength").value = 6;
+      $("lineBGLength").value = 130;
+      $("lineDelay").value = 0;
+      $("grilleBG").value = "0,1,0,1,1,0,0,1";
+      render();
+    }
+
+    function setZoom(value) {
+      const nextZoom = Math.max(0.25, Math.min(2, value / 100));
+      const centerX = (canvas.scrollLeft + canvas.clientWidth / 2) / currentZoom;
+      const centerY = (canvas.scrollTop + canvas.clientHeight / 2) / currentZoom;
+
+      currentZoom = nextZoom;
+      canvasBody.style.transform = `scale(${currentZoom})`;
+
+      canvas.scrollLeft = centerX * currentZoom - canvas.clientWidth / 2;
+      canvas.scrollTop = centerY * currentZoom - canvas.clientHeight / 2;
+    }
+
+    $("zoom").addEventListener("input", event => {
+      setZoom(Number(event.target.value) || 100);
+    });
+
+    $("entryType").addEventListener("change", updateTypeFields);
+
+    [
+      "lineTitle",
+      "lineAuthor",
+      "lineDescription",
+      "destination",
+      "lineLength",
+      "lineBGLength",
+      "lineDelay",
+      "grilleBG"
+    ].forEach(id => $(id).addEventListener("input", render));
+
+    updateTypeFields();
+    newLine();
+  </script>
+</body>
+</html>
