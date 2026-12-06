@@ -1,0 +1,13 @@
+{
+      "name":"MF88", 
+
+      "sprites":{
+            "body":[["body.png","body-off.png"],{
+                  "position": [-10,120], "scale":0.55
+            }],
+            
+            "wheels": []
+      },
+      "scripts-extension":true,
+      "scripts": ["main.js"]
+}

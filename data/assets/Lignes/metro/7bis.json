@@ -1,0 +1,121 @@
+{
+  "name": "7bis",
+  "author": "hansy",
+  "color":"#83C491",
+  "icon":"7bis.svg",
+  "description": "the 7bis ligne from RATP ",
+  "destination": "Pré-Saint-Gervais",
+  "line length": 6,
+  "line-BG length": 113,
+  "GrilleBG": [
+    0,
+    1,
+    0,
+    1,
+    1,
+    0,
+    0,
+    1
+  ],
+  "station": [
+    [
+      "#image",
+      "station/LB.svg",
+      {
+        "position": [
+          -100,
+          71
+        ],
+        "z": "1",
+        "scale": 6.8,
+        "meter": 0.1,
+        "topTrain": false
+      }
+    ],
+    [
+      "LB",
+      "Louis-blanc",
+      {
+        "y": 0,
+        "delay": 0,
+        "meter": 0.2,
+        "topTrain": false
+      }
+    ],
+    [
+      "#image",
+      "signalisation/nextStation.png",
+      {
+        "position": [
+          10,
+          260
+        ],
+        "z": "10",
+        "scale": 0.25,
+        "meter": 0.3,
+        "topTrain": false
+      }
+    ],
+    [
+      "test",
+      "Jaurès",
+      {
+        "y": 0,
+        "delay": 0,
+        "meter": 2.2,
+        "topTrain": false
+      }
+    ],
+    [
+      "test",
+      "Bolivar",
+      {
+        "y": 0,
+        "delay": 0,
+        "meter": 3.4,
+        "topTrain": false
+      }
+    ],
+    [
+      "test",
+      "Buttes Chaumont",
+      {
+        "y": 0,
+        "delay": 0,
+        "meter": 4.5,
+        "topTrain": false
+      }
+    ],
+    [
+      "test",
+      "Botzaris",
+      {
+        "y": 0,
+        "delay": 0,
+        "meter": 6.1,
+        "topTrain": false
+      }
+    ],
+    [
+      "test",
+      "Place des Fête",
+      {
+        "y": 0,
+        "delay": 0,
+        "meter": 7.9,
+        "topTrain": false
+      }
+    ],
+    [
+      "test",
+      "Pré-Saint-Gervais",
+      {
+        "y": 0,
+        "delay": 0,
+        "meter": 10.4,
+        "topTrain": false
+      }
+    ]
+  ],
+  "line delay": 0
+}

@@ -1,0 +1,94 @@
+{
+  "traction speed": 0.099,
+  "brake speed": 0.25,
+
+  "motor audio": {
+    "events": {
+      "custom-audio": [
+        ["Pickpocket.mp3", { "volume": 1 }],
+        ["NextStation.mp3", { "volume": 1 }],
+        ["audio/press.mp3", { "volume": 0 }]
+      ],
+
+      "bell": ["audio/Ding.mp3", { "volume": 1 }],
+
+      "warn-doors": ["audio/MF88-buzzer.mp3", { "volume": 1 }],
+
+      "open-doors": ["audio/MF88-doorsO.mp3", { "volume": 1 }],
+
+      "close-doors": ["audio/MF88-doorsC.mp3", { "volume": 1 }],
+
+      "button-press": ["audio/MF88.mp3", { "volume": 0.5 }],
+
+      "urgencyBrack-press": ["audio/airhigh.mp3", { "volume": 1 }],
+
+      "manipulator-change": ["audio/manipula.mp3", { "volume": 1 }],
+
+      "disable-brack": ["audio/MF88-air.mp3", { "volume": 0.8 }]
+    },
+
+    "start-motor": [
+      "audio/press.mp3",{
+        "volume": 0
+      }
+    ],
+
+    "start-audio": [
+      "audio/MF88-ambiance.mp3",
+      {
+        "max-speed": 10,
+        "disable onTration": true,
+        "allow pitch": [false, 0.1],
+        "volume": 0
+      }
+    ],
+
+    "traction-start-audio": [
+      "audio/MF88-traction.mp3",
+      {
+        "volume": 1
+      }
+    ],
+
+    "traction-stop-audio": [
+      "audio/MF88-press.mp3",
+      {
+        "volume": 0
+      }
+    ],
+
+    "brack-ambiance": [
+      "audio/MF88-brake.mp3",
+      {
+        "volume": 0.6
+      }
+    ],
+
+    "loop-ambiance": [
+      "audio/MF88-neutre.mp3",
+      {
+        "volume": 1,
+        "allow autoplay": true,
+        "only motor on": false
+      }
+    ],
+
+    "ambiance": [
+      "audio/MF88-ambiance.mp3",
+      {
+        "allow pitch": [true, 0.3],
+        "allow volumeManipulatorSync": true,
+        "volume": 1
+      }
+    ],
+
+    "ambiance2": [
+      "audio/MF88-ambiance2.mp3",
+      {
+        "allow pitch": [true, 0.25],
+        "allow volumeManipulatorSync": true,
+        "volume": 0.4
+      }
+    ]
+  }
+}
