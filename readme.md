@@ -12,7 +12,7 @@ after that i stopped the developement due because the engine was to slow and ins
 
 after i relearn JS making other cool project :] , in november i decide to remake **HTS classic** to a HTS like PMD with open source
 editor, custom line !.
-I almost lost the motivation, until I noticed that the PMD community wasn't the same as it used to be.
+I almost lost the motivation, until I noticed that the PMD community wasn't the same as it used to be ( it was become really bad :T ).
 i decide ( again ) to put my effort on it, and that how **HTS2 was made !**
 
 # can i use scripts/code/fork ?
