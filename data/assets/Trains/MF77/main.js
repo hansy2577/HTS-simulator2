@@ -1,1 +1,0 @@
-console.log("hello word !, current stock name is:"+game.choiseTrain);

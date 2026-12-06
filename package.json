@@ -1,63 +1,18 @@
 {
-  "name": "HTS-simulator2",
-  "version": "2.4.5",
-  "author": "hansy2577",
-  "description": "a 2D transport simulator",
-
-  "keywords": ["Game", "transport", "open source"],
-  "license": "MIT",
-  "main": "main.js",
-
+  "name": "HTS2-simulator",
+  "version": "1.0.0",
+  "description": "the PMD 3 better",
+  "main": "index.html",
   "scripts": {
-    "start": "electron .",
-    "dev": "electron .",
-    "build": "npm run build:windows",
-    "build:windows": "electron-packager . HTS2 --platform=win32 --arch=x64 --out=dist --overwrite",
-    "build:linux": "electron-packager . HTS2 --platform=linux --arch=x64 --out=dist --overwrite",
-    "android:sync": "npx cap sync android",
-    "android:build": "cd android && ./gradlew assembleDebug"
+    "start": "serve"
   },
-
+  "keywords": [
+    "html",
+    "css"
+  ],
+  "author": "hansy2577b",
+  "license": "MIT",
   "devDependencies": {
-    "@capacitor/android": "^7.4.3",
-    "@capacitor/cli": "^7.4.3",
-    "@capacitor/core": "^7.4.3",
-    "electron": "^42.4.0",
-    "electron-packager": "^17.1.2"
-  },
-
-  "build": {
-    "icon": "icon.ico",
-    "appId": "com.h.project",
-    "productName": "HTS",
-    "directories": {
-      "buildResources": "assets",
-      "output": "output-exe"
-    },
-    "files": [
-      "src/**/*",
-      "node_modules/**/*",
-      "icon.ico"
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": ["x64"]
-        },
-        {
-          "target": "portable",
-          "arch": ["x64"]
-        }
-      ],
-      "icon": "icon.ico"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "HTS-simulator2"
-    }
+    "serve": "11.2.0"
   }
 }
